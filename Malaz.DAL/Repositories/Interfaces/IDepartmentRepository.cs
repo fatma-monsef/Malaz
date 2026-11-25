@@ -6,5 +6,6 @@ namespace Malaz.DAL.Repositories.Interfaces
     {
         IEnumerable<Department> GetDepartmentsByHospitalId(int hospitalId);
         Department? GetDepartmentWithBeds(int departmentId);
+        IEnumerable<string> GetDistinctDepartmentNames();
     }
 }

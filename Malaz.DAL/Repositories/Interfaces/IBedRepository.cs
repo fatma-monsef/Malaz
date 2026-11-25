@@ -7,5 +7,6 @@ namespace Malaz.DAL.Repositories.Interfaces
     {
         IEnumerable<Bed> GetAvailableBedsByDepartment(int departmentId);
         IEnumerable<Bed> GetBedsByStatus(string status);
+        IEnumerable<Bed> GetAvailableBedsByHospital(int hospitalId, string? departmentName = null);
     }
 }

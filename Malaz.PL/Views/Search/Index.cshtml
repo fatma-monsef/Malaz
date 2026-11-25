@@ -1,0 +1,872 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@model List<Malaz.BLL.ViewModels.HospitalSearchResultVM>
+
+@{
+    ViewData["Title"] = "Find Emergency & Critical Care Beds";
+
+    var departments = (ViewBag.Departments as IEnumerable<SelectListItem>) ?? Enumerable.Empty<SelectListItem>();
+    string selectedDept = Context.Request.HasFormContentType ? (string)Context.Request.Form["departmentName"] : "";
+    selectedDept = selectedDept ?? "";
+
+    string DeptTone(string name)
+    {
+        var n = (name ?? "").ToLowerInvariant();
+        if (n.Contains("nicu") || n.Contains("neonat") || n.Contains("pediat") || n.Contains("child")) return "tone-pink";
+        if (n.Contains("cardi") || n.Contains("heart") || n.Contains("icu") || n.Contains("intensive")) return "tone-red";
+        if (n.Contains("emerg") || n.Contains("trauma") || n == "er" || n.Contains("burn")) return "tone-amber";
+        if (n.Contains("neuro") || n.Contains("brain")) return "tone-violet";
+        return "tone-teal";
+    }
+
+    string DeptIcon(string name)
+    {
+        var n = (name ?? "").ToLowerInvariant();
+        if (n.Contains("nicu") || n.Contains("neonat") || n.Contains("pediat") || n.Contains("child")) return "bi-balloon-heart";
+        if (n.Contains("cardi") || n.Contains("heart") || n.Contains("icu") || n.Contains("intensive")) return "bi-heart-pulse";
+        if (n.Contains("emerg") || n.Contains("trauma") || n == "er") return "bi-lightning-charge-fill";
+        if (n.Contains("burn")) return "bi-fire";
+        if (n.Contains("neuro") || n.Contains("brain")) return "bi-activity";
+        return "bi-hospital";
+    }
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+
+<style>
+    :root {
+        --ec-ink: #0b2236;
+        --ec-ink-2: #14344d;
+        --ec-teal: #0e8a8f;
+        --ec-teal-dark: #0a6b70;
+        --ec-teal-soft: #e3f4f4;
+        --ec-signal: #e5484d;
+        --ec-amber: #c77700;
+        --ec-ok: #1a7f4b;
+        --ec-mist: #f2f6f8;
+        --ec-line: #dde6ea;
+        --ec-text: #1c2b36;
+        --ec-muted: #5f7280;
+    }
+
+    .ec-page {
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: var(--ec-text);
+        background: var(--ec-mist);
+        margin: -1.5rem -0.75rem 0; /* tolerate default layout padding */
+        padding-bottom: 4rem;
+    }
+
+    .ec-wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 1.25rem;
+    }
+
+    /* ---------- Hero ---------- */
+    .ec-hero {
+            background: var(--ec-ink);
+            color: #fff;
+            padding: 3rem 0 2.5rem;
+            position: relative;
+            overflow: hidden;
+    }
+
+    .ec-hero h1 {
+        font-size: clamp(1.9rem, 4.2vw, 3rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.12;
+        max-width: 17ch;
+        margin: 0 0 1rem;
+    }
+
+    .ec-hero p {
+        color: #b4c6d3;
+        font-size: 1.05rem;
+        line-height: 1.6;
+        max-width: 52ch;
+        margin: 0;
+    }
+
+    .ec-live {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        font-size: .85rem;
+        font-weight: 600;
+        color: #d7e6ee;
+        margin-bottom: 1.25rem;
+    }
+
+    .ec-live i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--ec-signal);
+        box-shadow: 0 0 0 0 rgba(229, 72, 77, .6);
+        animation: ec-pulse 1.8s infinite;
+    }
+
+    @@keyframes ec-pulse {
+        70% { box-shadow: 0 0 0 9px rgba(229, 72, 77, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); }
+    }
+
+    .ec-ecg {
+            position: relative;
+            left: 0;
+            right: 0;
+            bottom: auto;
+            margin-top: 1.5rem;
+            width: 100%;
+            height: 64px;
+            opacity: .9;
+            pointer-events: none;
+    }
+
+    .ec-ecg path {
+        fill: none;
+        stroke: var(--ec-teal);
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 1600;
+        stroke-dashoffset: 1600;
+        animation: ec-draw 2.6s ease-out .3s forwards;
+    }
+
+    @@keyframes ec-draw {
+        to { stroke-dashoffset: 0; }
+    }
+
+    /* ---------- Search panel ---------- */
+    .ec-panel {
+            background: #fff;
+            border: 1px solid var(--ec-line);
+            border-radius: 16px;
+            box-shadow: 0 18px 40px -18px rgba(11, 34, 54, .35);
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            position: relative;
+            z-index: 2;
+    }
+
+    .ec-label {
+        display: block;
+        font-size: .9rem;
+        font-weight: 700;
+        margin-bottom: .45rem;
+        color: var(--ec-ink);
+    }
+
+    .ec-select {
+        width: 100%;
+        height: 54px;
+        border: 1.5px solid var(--ec-line);
+        border-radius: 12px;
+        padding: 0 1rem;
+        font: inherit;
+        font-size: 1rem;
+        color: var(--ec-text);
+        background-color: #fff;
+        transition: border-color .15s, box-shadow .15s;
+    }
+
+    .ec-select:focus {
+        outline: none;
+        border-color: var(--ec-teal);
+        box-shadow: 0 0 0 4px rgba(14, 138, 143, .18);
+    }
+
+    .ec-btn-primary {
+        height: 54px;
+        padding: 0 1.75rem;
+        border: 0;
+        border-radius: 12px;
+        background: var(--ec-signal);
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .55rem;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background .15s, transform .15s;
+    }
+
+    .ec-btn-primary:hover { background: #cf3a3f; }
+    .ec-btn-primary:active { transform: translateY(1px); }
+    .ec-btn-primary:disabled { opacity: .75; cursor: progress; }
+    .ec-btn-primary:focus-visible,
+    .ec-btn:focus-visible,
+    .ec-link:focus-visible {
+        outline: 3px solid rgba(14, 138, 143, .55);
+        outline-offset: 2px;
+    }
+
+    .ec-panel-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.1rem;
+    }
+
+    .ec-panel-title {
+        font-size: 1.2rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: var(--ec-ink);
+        margin: 0 0 .2rem;
+    }
+
+    .ec-panel-sub { margin: 0; font-size: .92rem; color: var(--ec-muted); }
+
+    .ec-selected {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        background: var(--ec-teal-soft);
+        color: var(--ec-teal-dark);
+        border-radius: 999px;
+        padding: .35rem .4rem .35rem .95rem;
+        font-size: .85rem;
+        font-weight: 700;
+        max-width: 100%;
+    }
+
+    .ec-selected-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .ec-selected button {
+        border: 0;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: rgba(10, 107, 112, .15);
+        color: var(--ec-teal-dark);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        font-size: .8rem;
+        padding: 0;
+    }
+
+    .ec-selected button:hover { background: rgba(10, 107, 112, .28); }
+    .ec-selected.is-all button { display: none; }
+    .ec-selected.is-all { padding-right: .95rem; }
+
+    .ec-chips {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+        gap: .8rem;
+    }
+
+    .ec-chip {
+        --tone-bg: #e3f4f4;
+        --tone-fg: #0a6b70;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 118px;
+        text-align: left;
+        padding: 1rem;
+        background: #fff;
+        border: 1.5px solid var(--ec-line);
+        border-radius: 14px;
+        font: inherit;
+        color: var(--ec-text);
+        cursor: pointer;
+        transition: border-color .18s, background .18s, box-shadow .18s, transform .18s;
+    }
+
+    .ec-chip.tone-red    { --tone-bg: #fdecec; --tone-fg: #d23a40; }
+    .ec-chip.tone-pink   { --tone-bg: #fcebf4; --tone-fg: #b8337a; }
+    .ec-chip.tone-amber  { --tone-bg: #fff2d9; --tone-fg: #b36b00; }
+    .ec-chip.tone-violet { --tone-bg: #eeeafd; --tone-fg: #5b3fd1; }
+    .ec-chip.tone-slate  { --tone-bg: #e8eef3; --tone-fg: #14344d; }
+
+    .ec-chip-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        background: var(--tone-bg);
+        color: var(--tone-fg);
+        display: grid;
+        place-items: center;
+        font-size: 1.35rem;
+        transition: background .18s, color .18s;
+    }
+
+    .ec-chip-name {
+        font-weight: 700;
+        font-size: .96rem;
+        line-height: 1.3;
+        color: var(--ec-ink);
+    }
+
+    .ec-chip-check {
+        position: absolute;
+        top: .75rem;
+        right: .75rem;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--ec-teal);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: .85rem;
+        transform: scale(0);
+        transition: transform .18s cubic-bezier(.3, 1.6, .5, 1);
+    }
+
+    .ec-chip:hover {
+        border-color: #b3c8d1;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px -14px rgba(11, 34, 54, .5);
+    }
+
+    .ec-chip:focus-visible {
+        outline: 3px solid rgba(14, 138, 143, .55);
+        outline-offset: 2px;
+    }
+
+    .ec-chip.is-active {
+        border-color: var(--ec-teal);
+        background: #f1fafa;
+        box-shadow: 0 0 0 3px rgba(14, 138, 143, .16);
+    }
+
+    .ec-chip.is-active .ec-chip-icon { background: var(--tone-fg); color: #fff; }
+    .ec-chip.is-active .ec-chip-check { transform: scale(1); }
+
+    .ec-panel-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-top: 1.25rem;
+        padding-top: 1.25rem;
+        border-top: 1px dashed var(--ec-line);
+    }
+
+    .ec-gps {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        font-size: .9rem;
+        color: var(--ec-muted);
+    }
+
+    .ec-gps .bi { font-size: 1.05rem; }
+    .ec-gps strong { color: var(--ec-ink); font-weight: 600; }
+    .ec-gps .spinner-grow { width: .9rem; height: .9rem; }
+
+    /* ---------- Alerts ---------- */
+    .ec-alert {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+        padding: 1rem 1.25rem;
+        border-radius: 12px;
+        background: #fff6e5;
+        border: 1px solid #f3d9a4;
+        color: #6b4600;
+    }
+
+    .ec-alert.is-hidden { display: none; }
+
+    .ec-alert-danger {
+        background: #fdecec;
+        border-color: #f4bcbe;
+        color: #8a1f24;
+    }
+
+    .ec-btn {
+        border: 1.5px solid var(--ec-line);
+        background: #fff;
+        color: var(--ec-ink);
+        font: inherit;
+        font-weight: 600;
+        font-size: .9rem;
+        border-radius: 10px;
+        padding: .55rem 1rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .45rem;
+        cursor: pointer;
+        transition: background .15s, border-color .15s;
+    }
+
+    .ec-btn:hover { background: var(--ec-mist); border-color: #c4d3da; color: var(--ec-ink); }
+
+    .ec-btn-solid {
+        background: var(--ec-ink);
+        border-color: var(--ec-ink);
+        color: #fff;
+    }
+
+    .ec-btn-solid:hover { background: var(--ec-ink-2); border-color: var(--ec-ink-2); color: #fff; }
+
+    /* ---------- Results ---------- */
+    .ec-results-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: .75rem;
+        margin: 2.5rem 0 1.25rem;
+    }
+
+    .ec-results-head h2 {
+        font-size: 1.5rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        margin: 0 0 .25rem;
+        color: var(--ec-ink);
+    }
+
+    .ec-results-head p { margin: 0; color: var(--ec-muted); }
+
+    .ec-list { display: grid; gap: 1rem; }
+
+    .ec-card {
+        display: grid;
+        grid-template-columns: 150px 1fr 230px;
+        background: #fff;
+        border: 1px solid var(--ec-line);
+        border-radius: 16px;
+        overflow: hidden;
+        transition: border-color .15s, box-shadow .15s;
+    }
+
+    .ec-card:hover {
+        border-color: #b9ccd5;
+        box-shadow: 0 14px 30px -20px rgba(11, 34, 54, .45);
+    }
+
+    .ec-card.is-nearest {
+        border: 2px solid var(--ec-teal);
+    }
+
+    .ec-dist {
+        background: var(--ec-mist);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 1.25rem .75rem;
+        border-right: 1px solid var(--ec-line);
+    }
+
+    .is-nearest .ec-dist { background: var(--ec-teal-soft); }
+
+    .ec-dist-num {
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        color: var(--ec-ink);
+    }
+
+    .ec-dist-unit { font-size: .85rem; color: var(--ec-muted); margin-top: .3rem; font-weight: 600; }
+
+    .ec-tag {
+        margin-top: .75rem;
+        font-size: .75rem;
+        font-weight: 700;
+        padding: .25rem .65rem;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid var(--ec-line);
+        color: var(--ec-muted);
+    }
+
+    .is-nearest .ec-tag {
+        background: var(--ec-teal);
+        border-color: var(--ec-teal);
+        color: #fff;
+    }
+
+    .ec-info { padding: 1.25rem 1.5rem; display: flex; flex-direction: column; justify-content: center; gap: .55rem; }
+
+    .ec-info h3 {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin: 0;
+        color: var(--ec-ink);
+    }
+
+    .ec-meta {
+        display: flex;
+        gap: .6rem;
+        align-items: flex-start;
+        color: var(--ec-muted);
+        font-size: .93rem;
+        line-height: 1.45;
+    }
+
+    .ec-meta i { color: var(--ec-teal); margin-top: 2px; }
+
+    .ec-link { color: inherit; text-decoration: none; }
+    .ec-link:hover { color: var(--ec-teal-dark); text-decoration: underline; }
+
+    .ec-side {
+        padding: 1.25rem 1.5rem;
+        border-left: 1px solid var(--ec-line);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: .9rem;
+    }
+
+    .ec-beds {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+    }
+
+    .ec-beds-label { font-size: .85rem; font-weight: 600; color: var(--ec-muted); }
+    .ec-beds-num { font-size: 1.9rem; font-weight: 800; line-height: 1; }
+
+    .ec-meter {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--ec-line);
+        overflow: hidden;
+        margin-top: -.35rem;
+    }
+
+    .ec-meter span { display: block; height: 100%; border-radius: 999px; }
+
+    .lvl-ok .ec-beds-num { color: var(--ec-ok); }
+    .lvl-ok .ec-meter span { background: var(--ec-ok); width: 100%; }
+    .lvl-low .ec-beds-num { color: var(--ec-amber); }
+    .lvl-low .ec-meter span { background: var(--ec-amber); width: 55%; }
+    .lvl-critical .ec-beds-num { color: var(--ec-signal); }
+    .lvl-critical .ec-meter span { background: var(--ec-signal); width: 22%; }
+
+    .ec-state {
+        font-size: .78rem;
+        font-weight: 600;
+        margin-top: -.5rem;
+    }
+
+    .lvl-ok .ec-state { color: var(--ec-ok); }
+    .lvl-low .ec-state { color: var(--ec-amber); }
+    .lvl-critical .ec-state { color: var(--ec-signal); }
+
+    .ec-actions { display: grid; gap: .5rem; }
+
+    /* ---------- Empty ---------- */
+    .ec-empty {
+        margin-top: 2.5rem;
+        background: #fff;
+        border: 1px dashed #b9ccd5;
+        border-radius: 16px;
+        text-align: center;
+        padding: 3rem 1.5rem;
+    }
+
+    .ec-empty .bi { font-size: 2.5rem; color: var(--ec-teal); }
+    .ec-empty h3 { font-weight: 800; color: var(--ec-ink); margin: .75rem 0 .4rem; font-size: 1.3rem; }
+    .ec-empty p { color: var(--ec-muted); max-width: 46ch; margin: 0 auto 1.25rem; }
+
+    /* ---------- Responsive ---------- */
+    @@media (max-width: 860px) {
+        .ec-card { grid-template-columns: 1fr; }
+        .ec-dist {
+            flex-direction: row;
+            justify-content: space-between;
+            gap: .75rem;
+            border-right: 0;
+            border-bottom: 1px solid var(--ec-line);
+            padding: .9rem 1.25rem;
+        }
+        .ec-dist-unit { margin-top: 0; }
+        .ec-tag { margin-top: 0; }
+        .ec-dist-block { display: flex; align-items: baseline; gap: .4rem; }
+        .ec-side { border-left: 0; border-top: 1px solid var(--ec-line); }
+    }
+
+    @@media (max-width: 600px) {
+        .ec-chips { grid-template-columns: 1fr 1fr; }
+        .ec-panel-foot { flex-direction: column; align-items: stretch; }
+        .ec-btn-primary { width: 100%; }
+        .ec-hero { padding-bottom: 6.5rem; }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .ec-live i { animation: none; }
+        .ec-ecg path { animation: none; stroke-dashoffset: 0; }
+    }
+</style>
+
+<div class="ec-page">
+
+    <!-- Hero -->
+    <header class="ec-hero">
+        <div class="ec-wrap">
+            <div class="ec-live"><i></i> Live bed availability</div>
+            <h1>Find an open emergency bed near you</h1>
+            <p>Active hospitals sorted by distance, with current counts of vacant ICU, NICU and emergency beds.</p>
+        </div>
+
+        <svg class="ec-ecg" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 40 H330 L352 40 L368 12 L392 64 L412 28 L428 40 H640 L662 40 L678 8 L702 66 L722 26 L738 40 H1200" />
+        </svg>
+    </header>
+
+    <div class="ec-wrap">
+
+        <!-- Search panel -->
+        <section class="ec-panel" aria-label="Search for hospital beds">
+            <form id="searchForm" asp-controller="Search" asp-action="Index" method="post">
+                <input type="hidden" id="userLat" name="userLat" />
+                <input type="hidden" id="userLng" name="userLng" />
+
+                <input type="hidden" id="departmentName" name="departmentName" value="@selectedDept" />
+
+                <div class="ec-panel-head">
+                    <div>
+                        <h2 class="ec-panel-title" id="deptLabel">Choose a department</h2>
+                        <p class="ec-panel-sub">Pick the care unit you need, then search for the nearest vacant bed.</p>
+                    </div>
+                    <div class="ec-selected @(selectedDept == "" ? "is-all" : "")" id="selectedPill">
+                        <i class="bi bi-funnel-fill"></i>
+                        <span class="ec-selected-name" id="selectedName">@(selectedDept == "" ? "All departments" : selectedDept)</span>
+                        <button type="button" id="clearDept" aria-label="Clear department filter"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                </div>
+
+                <div class="ec-chips" role="radiogroup" aria-labelledby="deptLabel" id="deptChips">
+                    <button type="button" class="ec-chip tone-slate @(selectedDept == "" ? "is-active" : "")" role="radio"
+                            aria-checked="@(selectedDept == "" ? "true" : "false")" data-value="">
+                        <span class="ec-chip-check"><i class="bi bi-check-lg"></i></span>
+                        <span class="ec-chip-icon"><i class="bi bi-grid-fill"></i></span>
+                        <span class="ec-chip-name">All departments</span>
+                    </button>
+
+                    @foreach (var dept in departments)
+                    {
+                        var val = string.IsNullOrEmpty(dept.Value) ? dept.Text : dept.Value;
+                        bool active = val == selectedDept;
+                        <button type="button" class="ec-chip @DeptTone(dept.Text) @(active ? "is-active" : "")" role="radio"
+                                aria-checked="@(active ? "true" : "false")" data-value="@val">
+                            <span class="ec-chip-check"><i class="bi bi-check-lg"></i></span>
+                            <span class="ec-chip-icon"><i class="bi @DeptIcon(dept.Text)"></i></span>
+                            <span class="ec-chip-name">@dept.Text</span>
+                        </button>
+                    }
+                </div>
+
+                <div class="ec-panel-foot">
+                    <div class="ec-gps" id="gpsPill">
+                        <span id="gpsDot" class="spinner-grow text-warning" role="status"></span>
+                        <span><strong id="locationStatus">Detecting GPS location...</strong></span>
+                    </div>
+
+                    <button type="submit" id="searchBtn" class="ec-btn-primary">
+                        <i class="bi bi-search"></i> Search nearby beds
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Validation & location alerts -->
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="ec-alert ec-alert-danger" role="alert">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                    <div>@Html.ValidationSummary(false)</div>
+                </div>
+            </div>
+        }
+
+        <div id="locationAlert" class="ec-alert is-hidden" role="alert">
+            <div class="d-flex align-items-center gap-3">
+                <i class="bi bi-geo-alt-fill fs-4"></i>
+                <div>
+                    <strong>Location access is off.</strong>
+                    Allow location in your browser settings so we can sort hospitals by distance.
+                </div>
+            </div>
+            <button type="button" onclick="requestUserLocation()" class="ec-btn">
+                <i class="bi bi-arrow-clockwise"></i> Try again
+            </button>
+        </div>
+
+        <!-- Results -->
+        @if (Model != null && Model.Any())
+        {
+            <div class="ec-results-head">
+                <div>
+                    <h2>Hospitals with vacant beds</h2>
+                    <p><strong>@Model.Count</strong> active hospital(s), nearest first</p>
+                </div>
+            </div>
+
+            <div class="ec-list">
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var hospital = Model[i];
+                    bool isNearest = (i == 0);
+                    var beds = hospital.AvailableBedsCount;
+                    string level = beds >= 5 ? "ok" : (beds >= 2 ? "low" : "critical");
+                    string stateText = beds >= 5 ? "Good availability" : (beds >= 2 ? "Limited beds" : "Last bed available");
+
+                    <article class="ec-card @(isNearest ? "is-nearest" : "")">
+                        <div class="ec-dist">
+                            <div class="ec-dist-block">
+                                <div class="ec-dist-num">@hospital.DistanceKm</div>
+                                <div class="ec-dist-unit">km away</div>
+                            </div>
+                            <span class="ec-tag">@(isNearest ? "Nearest" : "#" + (i + 1))</span>
+                        </div>
+
+                        <div class="ec-info">
+                            <h3>@hospital.HospitalName</h3>
+                            <div class="ec-meta">
+                                <i class="bi bi-geo-alt-fill"></i>
+                                <span>@hospital.Address</span>
+                            </div>
+                            <div class="ec-meta">
+                                <i class="bi bi-telephone-fill"></i>
+                                <a href="tel:@hospital.Phone" class="ec-link">@hospital.Phone</a>
+                            </div>
+                        </div>
+
+                        <div class="ec-side lvl-@level">
+                            <div class="ec-beds">
+                                <span class="ec-beds-label">Vacant beds</span>
+                                <span class="ec-beds-num">@beds</span>
+                            </div>
+                            <div class="ec-meter" aria-hidden="true"><span></span></div>
+                            <div class="ec-state">@stateText</div>
+
+                            <div class="ec-actions">
+                                <a href="#" class="ec-btn ec-btn-solid">
+                                    <i class="bi bi-calendar-check"></i> Reserve a bed
+                                </a>
+                                <a href="https://www.google.com/maps/dir/?api=1&destination=@hospital.Latitude,@hospital.Longitude"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="ec-btn">
+                                    <i class="bi bi-sign-turn-right"></i> Get directions
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        else if (Context.Request.Method == "POST" && ViewData.ModelState.IsValid)
+        {
+            <div class="ec-empty">
+                <i class="bi bi-hospital"></i>
+                <h3>No vacant beds found</h3>
+                <p>No active hospital currently has a free bed in this department. Try another department or search all departments.</p>
+                <a asp-controller="Search" asp-action="Index" class="ec-btn ec-btn-solid">Reset filters</a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function requestUserLocation() {
+            const latInput = document.getElementById("userLat");
+            const lngInput = document.getElementById("userLng");
+            const statusEl = document.getElementById("locationStatus");
+            const alertEl = document.getElementById("locationAlert");
+            const gpsDot = document.getElementById("gpsDot");
+
+            function showLocationDisabled() {
+                alertEl.classList.remove("is-hidden");
+                statusEl.textContent = "GPS location is off";
+                gpsDot.className = "bi bi-exclamation-circle-fill text-warning";
+            }
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function (position) {
+                        latInput.value = position.coords.latitude;
+                        lngInput.value = position.coords.longitude;
+                        alertEl.classList.add("is-hidden");
+                        statusEl.textContent = "GPS location active";
+                        gpsDot.className = "bi bi-check-circle-fill text-success";
+                    },
+                    function () {
+                        showLocationDisabled();
+                    }
+                );
+            } else {
+                showLocationDisabled();
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            requestUserLocation();
+
+            const deptInput = document.getElementById("departmentName");
+            const chips = document.querySelectorAll("#deptChips .ec-chip");
+            const pill = document.getElementById("selectedPill");
+            const pillName = document.getElementById("selectedName");
+
+            function selectChip(chip) {
+                chips.forEach(function (c) {
+                    c.classList.remove("is-active");
+                    c.setAttribute("aria-checked", "false");
+                });
+                chip.classList.add("is-active");
+                chip.setAttribute("aria-checked", "true");
+                deptInput.value = chip.dataset.value;
+                pillName.textContent = chip.querySelector(".ec-chip-name").textContent;
+                pill.classList.toggle("is-all", chip.dataset.value === "");
+            }
+
+            chips.forEach(function (chip) {
+                chip.addEventListener("click", function () { selectChip(chip); });
+            });
+
+            document.getElementById("clearDept").addEventListener("click", function () {
+                selectChip(chips[0]);
+            });
+
+            const latInput = document.getElementById("userLat");
+            const lngInput = document.getElementById("userLng");
+            const formEl = document.getElementById("searchForm");
+            const searchBtn = document.getElementById("searchBtn");
+            const alertEl = document.getElementById("locationAlert");
+
+            formEl.addEventListener("submit", function (e) {
+                if (!latInput.value || !lngInput.value) {
+                    e.preventDefault();
+                    alertEl.classList.remove("is-hidden");
+                    alertEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                }
+
+                searchBtn.disabled = true;
+                searchBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Searching...';
+            });
+        });
+    </script>
+}

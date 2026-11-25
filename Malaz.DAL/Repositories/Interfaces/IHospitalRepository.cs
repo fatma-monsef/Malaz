@@ -6,6 +6,7 @@ namespace Malaz.DAL.Repositories.Interfaces
     {
         IEnumerable<Hospital> GetActiveHospitals();
         Hospital? GetHospitalWithDepartments(int hospitalId);
+        IEnumerable<Hospital> GetActiveHospitalsWithDepartmentsAndBeds();
 
     }
 }

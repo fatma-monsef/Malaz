@@ -1,3 +1,4 @@
+using Malaz.BLL.Services;
 using Malaz.DAL.Context;
 using Malaz.DAL.Repositories.Classes;
 using Malaz.DAL.Repositories.Interfaces;
@@ -15,6 +16,7 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IReservationRepository, ReservationRepository>();
 builder.Services.AddScoped<ISosRequestRepository, SosRequestRepository>();
+builder.Services.AddScoped<HospitalSearchService>();
 
 builder.Services.AddDbContext<AppDbContext>(options => {
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));

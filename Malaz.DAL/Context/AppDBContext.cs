@@ -1,27 +1,23 @@
 ﻿using Malaz.DAL.Entities;
-namespace Malaz.DAL.Context;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-public class AppDbContext : DbContext
+namespace Malaz.DAL.Context;
+
+public class AppDbContext : IdentityDbContext<ApplicationUser>
 {
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-    
-    public DbSet<Hospital> Hospitals { get; set; }
-
-    public DbSet<Department> Departments { get; set; }
-    public DbSet<Bed> Beds { get; set; }
-    public DbSet<User> Users { get; set; }
-    public DbSet<SosRequest> SosRequests { get; set; }
-    public DbSet<Reservation> Reservations { get; set; }
-    public DbSet<Notification> Notifications { get; set; }
-
-
-    public AppDbContext(DbContextOptions options) : base(options) { }
+    public DbSet<HospitalType> HospitalTypes => Set<HospitalType>();
+    public DbSet<Hospital> Hospitals => Set<Hospital>();
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Bed> Beds => Set<Bed>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        
+        base.OnModelCreating(modelBuilder);
+
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
-    
 }

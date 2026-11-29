@@ -8,34 +8,25 @@ namespace Malaz.DAL.Repositories.Classes
     public class HospitalRepository : GenericRepository<Hospital>, IHospitalRepository
     {
 
-      
+
 
         public HospitalRepository(AppDbContext context) : base(context)
         {
-        }
-        public IEnumerable<Hospital> GetActiveHospitals()
-        {
-            return context.Hospitals
-                .Where(h => h.IsActive)
-                .ToList();
-        }
 
-        public Hospital? GetHospitalWithDepartments(int hospitalId)
-        {
-            return context.Hospitals
-                .Include(h => h.Departments) 
-                .FirstOrDefault(h => h.Id == hospitalId);
         }
-
-        public IEnumerable<Hospital> GetActiveHospitalsWithDepartmentsAndBeds()
+        public async Task<List<Hospital>> GetActiveHospitalsAsync(int? hospitalTypeId = null)
         {
-            return context.Hospitals
-                .Where(h => h.IsActive)
-                .Include(h => h.Departments)
-                    .ThenInclude(d => d.Beds)
-                .ToList();
-        }
+            var query = context.Set<Hospital>()
+                .Include(h => h.HospitalType)
+                .Where(h => h.IsActive);
 
+            if (hospitalTypeId.HasValue)
+            {
+                query = query.Where(h => h.HospitalTypeId == hospitalTypeId.Value);
+            }
+
+            return await query.ToListAsync();
+        }
 
     }
 }

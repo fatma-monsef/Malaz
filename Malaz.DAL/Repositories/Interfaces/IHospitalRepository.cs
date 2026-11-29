@@ -4,9 +4,6 @@ namespace Malaz.DAL.Repositories.Interfaces
 {
     public interface IHospitalRepository : IGenericRepository<Hospital>
     {
-        IEnumerable<Hospital> GetActiveHospitals();
-        Hospital? GetHospitalWithDepartments(int hospitalId);
-        IEnumerable<Hospital> GetActiveHospitalsWithDepartmentsAndBeds();
-
+        Task<List<Hospital>> GetActiveHospitalsAsync(int? hospitalTypeId = null);
     }
 }

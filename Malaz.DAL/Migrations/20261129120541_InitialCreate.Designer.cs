@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Malaz.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261122200555_InitCreate")]
-    partial class InitCreate
+    [Migration("20261129120541_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -33,25 +33,34 @@ namespace Malaz.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("BedNumber")
+                    b.Property<string>("BedCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("BedType")
+                        .HasColumnType("int");
 
                     b.Property<int>("DepartmentId")
                         .HasColumnType("int");
 
-                    b.Property<string>("Status")
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DepartmentId");
+                    b.HasIndex("DepartmentId", "BedCode")
+                        .IsUnique();
 
-                    b.ToTable("Beds");
+                    b.HasIndex("DepartmentId", "BedType", "Status");
+
+                    b.ToTable("Beds", (string)null);
                 });
 
             modelBuilder.Entity("Malaz.DAL.Entities.Department", b =>
@@ -65,15 +74,20 @@ namespace Malaz.DAL.Migrations
                     b.Property<int>("HospitalId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("HospitalId");
+                    b.HasIndex("HospitalId", "Name")
+                        .IsUnique();
 
-                    b.ToTable("Departments");
+                    b.ToTable("Departments", (string)null);
                 });
 
             modelBuilder.Entity("Malaz.DAL.Entities.Hospital", b =>
@@ -86,31 +100,40 @@ namespace Malaz.DAL.Migrations
 
                     b.Property<string>("Address")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("HospitalTypeId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
-                    b.Property<float>("Latitude")
-                        .HasColumnType("real");
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
 
-                    b.Property<float>("Longitude")
-                        .HasColumnType("real");
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<int>("MaxArrivalMinutes")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Phone")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Hospitals");
+                    b.HasIndex("HospitalTypeId", "IsActive");
+
+                    b.ToTable("Hospitals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Hospitals_MaxArrivalMinutes", "[MaxArrivalMinutes] > 0");
+                        });
                 });
 
-            modelBuilder.Entity("Malaz.DAL.Entities.Notification", b =>
+            modelBuilder.Entity("Malaz.DAL.Entities.HospitalType", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -118,29 +141,17 @@ namespace Malaz.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("IsRead")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Message")
+                    b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("ReservationId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("SentAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ReservationId");
+                    b.HasIndex("Name")
+                        .IsUnique();
 
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Notifications");
+                    b.ToTable("HospitalTypes", (string)null);
                 });
 
             modelBuilder.Entity("Malaz.DAL.Entities.Reservation", b =>
@@ -154,19 +165,20 @@ namespace Malaz.DAL.Migrations
                     b.Property<int>("BedId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ConfirmedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("OtpCode")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("SosRequestId")
+                    b.Property<int>("Status")
                         .HasColumnType("int");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -175,46 +187,16 @@ namespace Malaz.DAL.Migrations
 
                     b.HasIndex("BedId");
 
-                    b.HasIndex("SosRequestId");
+                    b.HasIndex("ConfirmedByUserId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("Status", "ExpiresAt");
 
-                    b.ToTable("Reservations");
-                });
+                    b.HasIndex("UserId", "Status");
 
-            modelBuilder.Entity("Malaz.DAL.Entities.SosRequest", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("CaseType")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<float>("Latitude")
-                        .HasColumnType("real");
-
-                    b.Property<float>("Longitude")
-                        .HasColumnType("real");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("SosRequests");
+                    b.ToTable("Reservations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Reservations_ExpiresAt", "[ExpiresAt] > [CreatedAt]");
+                        });
                 });
 
             modelBuilder.Entity("Malaz.DAL.Entities.User", b =>
@@ -227,32 +209,51 @@ namespace Malaz.DAL.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("FullName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<int?>("HospitalId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NationalId")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("nvarchar(14)");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Phone")
+                    b.Property<string>("PhoneNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique();
+
                     b.HasIndex("HospitalId");
 
-                    b.ToTable("Users");
+                    b.HasIndex("NationalId")
+                        .IsUnique();
+
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique();
+
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("Malaz.DAL.Entities.Bed", b =>
@@ -277,23 +278,15 @@ namespace Malaz.DAL.Migrations
                     b.Navigation("Hospital");
                 });
 
-            modelBuilder.Entity("Malaz.DAL.Entities.Notification", b =>
+            modelBuilder.Entity("Malaz.DAL.Entities.Hospital", b =>
                 {
-                    b.HasOne("Malaz.DAL.Entities.Reservation", "Reservation")
-                        .WithMany("Notifications")
-                        .HasForeignKey("ReservationId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                    b.HasOne("Malaz.DAL.Entities.HospitalType", "HospitalType")
+                        .WithMany("Hospitals")
+                        .HasForeignKey("HospitalTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Malaz.DAL.Entities.User", "User")
-                        .WithMany("Notifications")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Reservation");
-
-                    b.Navigation("User");
+                    b.Navigation("HospitalType");
                 });
 
             modelBuilder.Entity("Malaz.DAL.Entities.Reservation", b =>
@@ -301,34 +294,23 @@ namespace Malaz.DAL.Migrations
                     b.HasOne("Malaz.DAL.Entities.Bed", "Bed")
                         .WithMany("Reservations")
                         .HasForeignKey("BedId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Malaz.DAL.Entities.SosRequest", "SosRequest")
-                        .WithMany("Reservations")
-                        .HasForeignKey("SosRequestId")
+                    b.HasOne("Malaz.DAL.Entities.User", "ConfirmedByUser")
+                        .WithMany("ConfirmedReservations")
+                        .HasForeignKey("ConfirmedByUserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Malaz.DAL.Entities.User", "User")
-                        .WithMany("Reservations")
+                        .WithMany("RequestedReservations")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Bed");
 
-                    b.Navigation("SosRequest");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Malaz.DAL.Entities.SosRequest", b =>
-                {
-                    b.HasOne("Malaz.DAL.Entities.User", "User")
-                        .WithMany("SosRequests")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                    b.Navigation("ConfirmedByUser");
 
                     b.Navigation("User");
                 });
@@ -336,7 +318,7 @@ namespace Malaz.DAL.Migrations
             modelBuilder.Entity("Malaz.DAL.Entities.User", b =>
                 {
                     b.HasOne("Malaz.DAL.Entities.Hospital", "Hospital")
-                        .WithMany()
+                        .WithMany("Receptionists")
                         .HasForeignKey("HospitalId")
                         .OnDelete(DeleteBehavior.SetNull);
 
@@ -356,25 +338,20 @@ namespace Malaz.DAL.Migrations
             modelBuilder.Entity("Malaz.DAL.Entities.Hospital", b =>
                 {
                     b.Navigation("Departments");
+
+                    b.Navigation("Receptionists");
                 });
 
-            modelBuilder.Entity("Malaz.DAL.Entities.Reservation", b =>
+            modelBuilder.Entity("Malaz.DAL.Entities.HospitalType", b =>
                 {
-                    b.Navigation("Notifications");
-                });
-
-            modelBuilder.Entity("Malaz.DAL.Entities.SosRequest", b =>
-                {
-                    b.Navigation("Reservations");
+                    b.Navigation("Hospitals");
                 });
 
             modelBuilder.Entity("Malaz.DAL.Entities.User", b =>
                 {
-                    b.Navigation("Notifications");
+                    b.Navigation("ConfirmedReservations");
 
-                    b.Navigation("Reservations");
-
-                    b.Navigation("SosRequests");
+                    b.Navigation("RequestedReservations");
                 });
 #pragma warning restore 612, 618
         }

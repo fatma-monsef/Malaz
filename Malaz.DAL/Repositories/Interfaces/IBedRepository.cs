@@ -1,12 +1,13 @@
 ﻿using Malaz.DAL.Entities;
+using Malaz.DAL.Enums;
 
 
 namespace Malaz.DAL.Repositories.Interfaces
 {
  public interface IBedRepository:IGenericRepository<Bed>
     {
-        IEnumerable<Bed> GetAvailableBedsByDepartment(int departmentId);
-        IEnumerable<Bed> GetBedsByStatus(string status);
-        IEnumerable<Bed> GetAvailableBedsByHospital(int hospitalId, string? departmentName = null);
+        Task<List<Bed>> GetAvailableBedsAsync(int departmentId, BedType bedType);
     }
+
+
 }

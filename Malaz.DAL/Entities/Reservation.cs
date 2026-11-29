@@ -1,19 +1,20 @@
-﻿
+using Malaz.DAL.Enums;
+
 namespace Malaz.DAL.Entities
 {
     public class Reservation
     {
         public int Id { get; set; }
         public int BedId { get; set; }
-        public int UserId { get; set; }
-        public int? SosRequestId { get; set; }
-        public string OtpCode { get; set; }
+        public string UserId { get; set; } = string.Empty;
+        public string? ConfirmedByUserId { get; set; }
+        public ReservationStatus Status { get; set; } = ReservationStatus.PendingReception;
+        public DateTime CreatedAt { get; set; }
         public DateTime ExpiresAt { get; set; }
-        public string Status { get; set; }
+        public DateTime? ConfirmedAt { get; set; }
 
-        public Bed Bed { get; set; }
-        public User User { get; set; }
-        public SosRequest SosRequest { get; set; }
-        public List<Notification> Notifications { get; set; } = new List<Notification>();
+        public Bed Bed { get; set; } = null!;
+        public ApplicationUser User { get; set; } = null!;
+        public ApplicationUser? ConfirmedByUser { get; set; }
     }
 }

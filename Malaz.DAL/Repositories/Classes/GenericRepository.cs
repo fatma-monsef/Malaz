@@ -1,10 +1,10 @@
 ﻿using Malaz.DAL.Context;
-using Malaz.DAL.Entities;
 using Malaz.DAL.Repositories.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace Malaz.DAL.Repositories.Classes
 {
-public class GenericRepository<T> : IGenericRepository<T> where T : class 
+    public class GenericRepository<T> : IGenericRepository<T> where T : class
     {
         protected readonly AppDbContext context;
 
@@ -13,39 +13,16 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
             this.context = context;
         }
 
+        public IQueryable<T> Query() => context.Set<T>();
 
-        public IQueryable<T> Query()
-        {
-            return context.Set<T>();
-        }
+        public async Task<T?> GetByIdAsync(int id) => await context.Set<T>().FindAsync(id);
 
-        public T? GetById(int id)
-        {
-            return context.Set<T>().Find(id);
-        }
+        public void Add(T entity) => context.Set<T>().Add(entity);
 
-        public void Add(T entity)
-        {
-            context.Set<T>().Add(entity);
-            
-        }
+        public void Update(T entity) => context.Set<T>().Update(entity);
 
-        public void Update(T entity)
-        {
-            context.Set<T>().Update(entity);
-            
-        }
+        public void Delete(T entity) => context.Set<T>().Remove(entity);
 
-        public void Delete(T entity)
-        {
-            context.Set<T>().Remove(entity);
-          
-        }
-
-        public void Save()
-        {
-            context.SaveChanges();
-        }
+        public async Task SaveAsync() => await context.SaveChangesAsync();
     }
-
 }

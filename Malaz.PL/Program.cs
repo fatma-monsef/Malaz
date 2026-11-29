@@ -1,3 +1,4 @@
+
 using Malaz.BLL.Services;
 using Malaz.DAL.Context;
 using Malaz.DAL.Repositories.Classes;
@@ -6,17 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
 // Add services to the container.
 
 builder.Services.AddControllersWithViews();
+
+
 builder.Services.AddScoped<IHospitalRepository, HospitalRepository>();
-builder.Services.AddScoped<IDepartmentRepository, DepartmentRepository>();
 builder.Services.AddScoped<IBedRepository, BedRepository>();
-builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
-builder.Services.AddScoped<IReservationRepository, ReservationRepository>();
-builder.Services.AddScoped<ISosRequestRepository, SosRequestRepository>();
-builder.Services.AddScoped<HospitalSearchService>();
+builder.Services.AddScoped<AvailabilityService>();
 
 builder.Services.AddDbContext<AppDbContext>(options => {
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));

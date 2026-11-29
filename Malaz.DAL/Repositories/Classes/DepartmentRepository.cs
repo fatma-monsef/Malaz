@@ -14,27 +14,7 @@ namespace Malaz.DAL.Repositories.Classes
         {
         }
 
-        public IEnumerable<Department> GetDepartmentsByHospitalId(int hospitalId)
-        {
-            return context.Departments
-                .Where(d => d.HospitalId == hospitalId)
-                .ToList();
-        }
-
-        public Department? GetDepartmentWithBeds(int departmentId)
-        {
-            return context.Departments
-                .Include(d => d.Beds) 
-                .FirstOrDefault(d => d.Id == departmentId);
-        }
-
-        public IEnumerable<string> GetDistinctDepartmentNames()
-        {
-            return context.Departments
-                .Select(d => d.Name)
-                .Distinct()
-                .ToList();
-        }
+      
 
     }
 }

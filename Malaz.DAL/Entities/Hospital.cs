@@ -1,15 +1,18 @@
-﻿namespace Malaz.DAL.Entities
+namespace Malaz.DAL.Entities
 {
-   public class Hospital
+    public class Hospital
     {
         public int Id { get; set; }
-        public string Name { get; set; }
-        public string Address { get; set; }
-        public float Latitude { get; set; }
-        public float Longitude { get; set; }
-        public string Phone { get; set; }
-        public bool IsActive { get; set; }
+        public int HospitalTypeId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Address { get; set; } = string.Empty;
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+        public int MaxArrivalMinutes { get; set; } = 15;
+        public bool IsActive { get; set; } = true;
 
-        public List<Department> Departments { get; set; } = new List<Department>();
+        public HospitalType HospitalType { get; set; } = null!;
+        public ICollection<Department> Departments { get; set; } = new List<Department>();
+        public ICollection<User> Receptionists { get; set; } = new List<User>();
     }
 }

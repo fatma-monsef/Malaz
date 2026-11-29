@@ -4,19 +4,15 @@ using Microsoft.EntityFrameworkCore;
 
 public class AppDbContext : DbContext
 {
-
-    
-    public DbSet<Hospital> Hospitals { get; set; }
-
-    public DbSet<Department> Departments { get; set; }
-    public DbSet<Bed> Beds { get; set; }
-    public DbSet<User> Users { get; set; }
-    public DbSet<SosRequest> SosRequests { get; set; }
-    public DbSet<Reservation> Reservations { get; set; }
-    public DbSet<Notification> Notifications { get; set; }
-
-
     public AppDbContext(DbContextOptions options) : base(options) { }
+
+    public DbSet<HospitalType> HospitalTypes => Set<HospitalType>();
+    public DbSet<Hospital> Hospitals => Set<Hospital>();
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Bed> Beds => Set<Bed>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -70,7 +70,8 @@ public class AuthService : IAuthService
             return resultDto;
         }
 
-        var roleResult = await _userManager.AddToRoleAsync(user, "Patient");
+        const string patientRole = "Patient";
+        var roleResult = await _userManager.AddToRoleAsync(user, patientRole);
         if (!roleResult.Succeeded)
         {
             foreach (var error in roleResult.Errors)
@@ -82,6 +83,7 @@ public class AuthService : IAuthService
 
         resultDto.Succeeded = true;
         resultDto.User = user;
+        resultDto.Role = patientRole;
         return resultDto;
     }
 
@@ -108,6 +110,13 @@ public class AuthService : IAuthService
             resultDto.Errors.Add(new AuthErrorDto(string.Empty, "Invalid email or password."));
             return resultDto;
         }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        resultDto.Role = roles.Contains("Admin")
+            ? "Admin"
+            : roles.Contains("Receptionist")
+                ? "Receptionist"
+                : roles.FirstOrDefault() ?? "Patient";
 
         resultDto.Succeeded = true;
         resultDto.User = user;

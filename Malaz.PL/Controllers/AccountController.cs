@@ -25,6 +25,11 @@ public class AccountController : Controller
     [AllowAnonymous]
     public IActionResult Register()
     {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction("Index", "Home");
+        }
+
         return View();
     }
 
@@ -87,7 +92,12 @@ public class AccountController : Controller
             return LocalRedirect(model.ReturnUrl);
         }
 
-        return RedirectToAction("Index", "Home");
+        return result.Role switch
+        {
+            "Admin" => RedirectToAction("Index", "Admin"),
+            "Receptionist" => RedirectToAction("Index", "Reception"),
+            _ => RedirectToAction("Index", "Home")
+        };
     }
 
     [HttpPost]

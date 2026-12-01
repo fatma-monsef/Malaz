@@ -6,7 +6,8 @@ namespace Malaz.DAL.Repositories.Interfaces
 {
  public interface IBedRepository:IGenericRepository<Bed>
     {
-        Task<List<Bed>> GetAvailableBedsAsync(int departmentId, BedType bedType);
+
+        Task<List<Bed>> GetAvailableBedsByDepartmentNameAsync(string departmentName, BedType? bedType = null);
     }
 
 

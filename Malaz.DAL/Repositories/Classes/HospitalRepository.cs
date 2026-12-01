@@ -4,16 +4,14 @@ using Malaz.DAL.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Malaz.DAL.Repositories.Classes
-{//الوحيد اللي مسموحله يتكلم مع context
-    public class HospitalRepository : GenericRepository<Hospital>, IHospitalRepository
+{
+    // الوحيد اللي مسموحله يتكلم مع context
+    public class HospitalRepository : GenericRepository<Hospital>, IHospitalRepository 
     {
-
-
-
         public HospitalRepository(AppDbContext context) : base(context)
         {
-
         }
+
         public async Task<List<Hospital>> GetActiveHospitalsAsync(int? hospitalTypeId = null)
         {
             var query = context.Set<Hospital>()
@@ -27,6 +25,7 @@ namespace Malaz.DAL.Repositories.Classes
 
             return await query.ToListAsync();
         }
+
 
     }
 }

@@ -12,15 +12,29 @@ namespace Malaz.DAL.Repositories.Classes
         {
         }
 
-        public async Task<List<Bed>> GetAvailableBedsAsync(int departmentId, BedType bedType)
+        public async Task<List<Bed>> GetAvailableBedsByDepartmentNameAsync(string departmentName, BedType? bedType = null)
         {
-            return await context.Set<Bed>()
+            if (string.IsNullOrWhiteSpace(departmentName))
+            {
+                return [];
+            }
+
+            var normalizedName = departmentName.Trim();
+
+            var query = context.Set<Bed>()
+                .AsNoTracking()
                 .Include(b => b.Department)
-                .Where(b => b.DepartmentId == departmentId
+                .Where(b => b.Department != null
                          && b.Department.IsActive
-                         && b.BedType == bedType
-                         && b.Status == BedStatus.Available)
-                .ToListAsync();
+                         && b.Department.Name == normalizedName
+                         && b.Status == BedStatus.Available);
+
+            if (bedType.HasValue)
+            {
+                query = query.Where(b => b.BedType == bedType.Value);
+            }
+
+            return await query.ToListAsync();
         }
     }
 }

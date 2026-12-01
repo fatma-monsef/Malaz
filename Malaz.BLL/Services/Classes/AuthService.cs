@@ -70,7 +70,8 @@ public class AuthService : IAuthService
             return resultDto;
         }
 
-        var roleResult = await _userManager.AddToRoleAsync(user, "Patient");
+        const string patientRole = "Patient";
+        var roleResult = await _userManager.AddToRoleAsync(user, patientRole);
         if (!roleResult.Succeeded)
         {
             foreach (var error in roleResult.Errors)
@@ -82,35 +83,90 @@ public class AuthService : IAuthService
 
         resultDto.Succeeded = true;
         resultDto.User = user;
+        resultDto.Role = patientRole;
         return resultDto;
     }
 
-    public async Task<AuthResultDto> ValidateAndGetUserForLoginAsync(string email, string password)
+    public async Task<AuthResultDto> ValidateAndGetUserForLoginAsync(
+        string email,
+        string password)
     {
         var resultDto = new AuthResultDto();
 
         var user = await _userManager.FindByEmailAsync(email);
         if (user is null)
         {
-            resultDto.Errors.Add(new AuthErrorDto(string.Empty, "Invalid email or password."));
+            resultDto.Errors.Add(new AuthErrorDto(
+                string.Empty,
+                "Invalid email or password."));
             return resultDto;
         }
 
         if (!user.IsActive)
         {
-            resultDto.Errors.Add(new AuthErrorDto(string.Empty, "This account is currently inactive."));
+            resultDto.Errors.Add(new AuthErrorDto(
+                string.Empty,
+                "This account is currently inactive."));
             return resultDto;
         }
 
-        var passwordValid = await _userManager.CheckPasswordAsync(user, password);
-        if (!passwordValid)
+        // 1) already locked out?
+        if (await _userManager.IsLockedOutAsync(user))
         {
-            resultDto.Errors.Add(new AuthErrorDto(string.Empty, "Invalid email or password."));
+            resultDto.Errors.Add(new AuthErrorDto(
+                string.Empty,
+                BuildLockoutMessage(
+                    await _userManager.GetLockoutEndDateAsync(user))));
             return resultDto;
         }
+
+        // 2) wrong password: count it
+        var passwordValid = await _userManager
+            .CheckPasswordAsync(user, password);
+
+        if (!passwordValid)
+        {
+            await _userManager.AccessFailedAsync(user);
+
+            var message = await _userManager.IsLockedOutAsync(user)
+                ? BuildLockoutMessage(
+                    await _userManager.GetLockoutEndDateAsync(user))
+                : "Invalid email or password.";
+
+            resultDto.Errors.Add(new AuthErrorDto(
+                string.Empty,
+                message));
+            return resultDto;
+        }
+
+        // 3) success: reset the counter
+        await _userManager.ResetAccessFailedCountAsync(user);
+
+        var roles = await _userManager.GetRolesAsync(user);
+        resultDto.Role = roles.Contains("Admin")
+            ? "Admin"
+            : roles.Contains("Receptionist")
+                ? "Receptionist"
+                : roles.FirstOrDefault() ?? "Patient";
 
         resultDto.Succeeded = true;
         resultDto.User = user;
         return resultDto;
+    }
+
+    private static string BuildLockoutMessage(DateTimeOffset? lockoutEnd)
+    {
+        if (lockoutEnd is null || lockoutEnd <= DateTimeOffset.UtcNow)
+        {
+            return "Too many failed attempts. Please try again.";
+        }
+
+        var minutes = Math.Max(
+            1,
+            (int)Math.Ceiling(
+                (lockoutEnd.Value - DateTimeOffset.UtcNow).TotalMinutes));
+
+        return $"Too many failed attempts. The account is locked. "
+            + $"Try again in {minutes} minutes.";
     }
 }

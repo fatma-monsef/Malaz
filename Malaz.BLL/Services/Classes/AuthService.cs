@@ -1,5 +1,6 @@
 ﻿using Malaz.BLL.DTOs.Auth;
 using Malaz.BLL.Services.Interfaces;
+using Malaz.DAL.Constants;
 using Malaz.DAL.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -70,7 +71,7 @@ public class AuthService : IAuthService
             return resultDto;
         }
 
-        const string patientRole = "Patient";
+        const string patientRole = Roles.Patient;
         var roleResult = await _userManager.AddToRoleAsync(user, patientRole);
         if (!roleResult.Succeeded)
         {
@@ -143,11 +144,11 @@ public class AuthService : IAuthService
         await _userManager.ResetAccessFailedCountAsync(user);
 
         var roles = await _userManager.GetRolesAsync(user);
-        resultDto.Role = roles.Contains("Admin")
-            ? "Admin"
-            : roles.Contains("Receptionist")
-                ? "Receptionist"
-                : roles.FirstOrDefault() ?? "Patient";
+        resultDto.Role = roles.Contains(Roles.Admin)
+            ?Roles.Admin
+            : roles.Contains(Roles.Receptionist)
+                ? Roles.Receptionist
+                : roles.FirstOrDefault() ?? Roles.Patient;
 
         resultDto.Succeeded = true;
         resultDto.User = user;
@@ -169,4 +170,74 @@ public class AuthService : IAuthService
         return $"Too many failed attempts. The account is locked. "
             + $"Try again in {minutes} minutes.";
     }
+
+    public async Task<AuthResultDto> CreateStaffAsync(
+     string fullName,
+     string nationalId,
+     string email,
+     string? phoneNumber,
+     string password,
+     string role,
+     int? hospitalId)
+    {
+        var resultDto = new AuthResultDto();
+
+        if (role != Roles.Receptionist && role != Roles.Admin)
+        {
+            resultDto.Errors.Add(new AuthErrorDto(nameof(role), "Invalid staff role."));
+            return resultDto;
+        }
+
+        if (role == Roles.Receptionist && hospitalId is null)
+        {
+            resultDto.Errors.Add(new AuthErrorDto(nameof(hospitalId), "A receptionist must belong to a hospital."));
+            return resultDto;
+        }
+
+        if (await _userManager.Users.AnyAsync(u => u.NationalId == nationalId))
+        {
+            resultDto.Errors.Add(new AuthErrorDto(nameof(nationalId), "This National ID is already registered."));
+            return resultDto;
+        }
+
+        if (await _userManager.FindByEmailAsync(email) is not null)
+        {
+            resultDto.Errors.Add(new AuthErrorDto(nameof(email), "This email is already registered."));
+            return resultDto;
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            PhoneNumber = phoneNumber,
+            FullName = fullName,
+            NationalId = nationalId,
+            HospitalId = role == Roles.Receptionist ? hospitalId : null,
+            IsActive = true
+        };
+
+        var createResult = await _userManager.CreateAsync(user, password);
+        if (!createResult.Succeeded)
+        {
+            foreach (var error in createResult.Errors)
+                resultDto.Errors.Add(new AuthErrorDto(string.Empty, error.Description));
+            return resultDto;
+        }
+
+        var roleResult = await _userManager.AddToRoleAsync(user, role);
+        if (!roleResult.Succeeded)
+        {
+            foreach (var error in roleResult.Errors)
+                resultDto.Errors.Add(new AuthErrorDto(string.Empty, error.Description));
+            return resultDto;
+        }
+
+        resultDto.Succeeded = true;
+        resultDto.User = user;
+        resultDto.Role = role;
+        return resultDto;
+    }
+
+
 }

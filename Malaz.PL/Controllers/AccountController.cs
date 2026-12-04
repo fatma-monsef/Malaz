@@ -1,5 +1,6 @@
 ﻿using Malaz.BLL.DTOs.Auth;
 using Malaz.BLL.Services.Interfaces;
+using Malaz.DAL.Constants;
 using Malaz.DAL.Entities;
 using Malaz.PL.ViewModels.Account;
 using Microsoft.AspNetCore.Authorization;
@@ -94,8 +95,8 @@ public class AccountController : Controller
 
         return result.Role switch
         {
-            "Admin" => RedirectToAction("Index", "Admin"),
-            "Receptionist" => RedirectToAction("Index", "Reception"),
+            Roles.Admin => RedirectToAction("Index", "Admin"),
+            Roles.Receptionist => RedirectToAction("Index", "Reception"),
             _ => RedirectToAction("Index", "Home")
         };
     }

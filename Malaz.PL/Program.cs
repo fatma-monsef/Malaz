@@ -1,6 +1,7 @@
 
 using Malaz.BLL.Services.Classes;
 using Malaz.BLL.Services.Interfaces;
+using Malaz.DAL.Constants;
 using Malaz.DAL.Context;
 using Malaz.DAL.Entities;
 using Malaz.DAL.Repositories.Classes;
@@ -68,6 +69,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 await SeedRolesAsync(app.Services);
+await SeedAdminAsync(app.Services, app.Configuration);
 
 app.MapStaticAssets();
 
@@ -83,7 +85,7 @@ static async Task SeedRolesAsync(IServiceProvider services)
     using var scope = services.CreateScope();
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-    string[] roles = ["Patient", "Receptionist", "Admin"];
+    string[] roles = [Roles.Patient, Roles.Receptionist, Roles.Admin   ];
 
     foreach (var role in roles)
     {
@@ -93,3 +95,32 @@ static async Task SeedRolesAsync(IServiceProvider services)
         }
     }
 }
+
+static async Task SeedAdminAsync(IServiceProvider services, IConfiguration config)
+{
+    var email = config["Seed:Admin:Email"];
+    var password = config["Seed:Admin:Password"];
+
+    if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        return;
+
+    using var scope = services.CreateScope();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+    if (await userManager.FindByEmailAsync(email) is not null)
+        return; 
+
+    var admin = new ApplicationUser
+    {
+        UserName = email,
+        Email = email,
+        FullName = "System Admin",
+        NationalId = "00000000000000",
+        IsActive = true
+    };
+
+    var result = await userManager.CreateAsync(admin, password);
+    if (result.Succeeded)
+        await userManager.AddToRoleAsync(admin, Roles.Admin);
+}
+

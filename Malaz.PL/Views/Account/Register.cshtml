@@ -79,7 +79,6 @@
         text-shadow: 0 2px 10px rgba(49, 46, 129, 0.16);
     }
 
-    /* السماعة والقاعدة طايفين فوق الفاصل وممتدين فوق الكارت الأبيض */
     .ml-steth-float {
         position: absolute;
         left: calc(37% - 145px);
@@ -101,7 +100,6 @@
         margin-left: auto;
         background-color: #ffffff;
         border-radius: 28px;
-        /* مسافة يسار أوسع حتى لا تتقاطع السماعة الطايفة مع الحقول */
         padding: 32px 46px 34px 112px;
         box-shadow: -12px 0 32px rgba(49, 46, 129, 0.10);
         position: relative;
@@ -262,7 +260,6 @@
             width: 100%;
             padding: 26px 24px 48px;
         }
-        /* على الشاشات الصغيرة تظل السماعة طايفة فوق الفاصل الأفقي */
         .ml-steth-float {
             left: auto;
             right: 16px;
@@ -295,7 +292,6 @@
             </p>
         </div>
 
-        <!-- السماعة والقاعدة طايفين فوق الفاصل بين الكارتين -->
         <div class="ml-steth-float" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 260" style="width:100%;height:auto;">
                 <defs>
@@ -403,7 +399,7 @@
                     <div class="ml-field-item">
                         <label asp-for="Password" class="ml-field-label">Password</label>
                         <div class="ml-input-holder">
-                            <input asp-for="Password" id="regPassCtrl" type="password" class="ml-line-ctrl" autocomplete="new-password" placeholder="Min. 8 characters" />
+                            <input asp-for="Password" id="regPassCtrl" type="password" class="ml-line-ctrl" autocomplete="new-password" placeholder="Min. 6 characters" />
                             <button type="button" class="ml-eye-trigger" onclick="toggleEye('regPassCtrl', this)" aria-label="Show password">
                                 <svg class="eye-closed" xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16">
                                     <path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7.028 7.028 0 0 0-2.79.588l.77.771A5.944 5.944 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.134 13.134 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755-.165.165-.337.328-.517.486l.708.709z"/>
